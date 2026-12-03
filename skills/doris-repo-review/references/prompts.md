@@ -1,9 +1,7 @@
 # Subagent prompt templates
 
 Ported from `apache/doris/.github/workflows/code-review-runner.yml` (the `review_prompt.txt`
-heredoc) so that a local run gives the subagents the same instructions CI does. Keep them in
-English — the CI wording is authoritative; only the transport (local `Agent` tool instead of
-Codex goal mode) and the output (review documents instead of GitHub inline comments) differ.
+heredoc) and adapted for local review and its severity rules. Keep the prompts in English.
 
 Substitute before use:
 
@@ -81,6 +79,10 @@ Ledger rules:
   resource-leak, or performance is at least Major, and for a PR presented as
   behaviour-preserving every undeclared differing cell of your differential table is such a
   regression.
+- A PR-introduced or worsened memory-accounting error that can change query or workload-group
+  memory enforcement is a functional-bug rated at least Major, even in diagnostic code. Trace
+  the allocation and final release to their effective limiters and name the affected decision.
+  Use observability only if the discrepancy affects reporting but not enforcement.
 
 Line-number rule (this run has no GitHub inline comments, so anchors are the only pointer):
 - Every candidate MUST carry `Path:` plus `Line:` using NEW-SIDE (post-change) line numbers,

@@ -124,6 +124,24 @@ scope it leaked was raised again by the next reviewer as a must-fix. Under this 
 is `functional-loss` (the reset the base performed no longer happens), `Regression: yes`, and
 therefore at least `Major` — the case this section exists to prevent.
 
+#### Memory accounting used for enforcement
+
+A PR that introduces or worsens missing, duplicate, or wrong-tracker memory charges or releases
+has a `functional-bug (memory accounting)` rated **at least `Major`** (the P1 threshold for this
+rule) when a reachable path can affect query or workload-group memory enforcement. This includes
+undercounting that lets work bypass a limit and overcounting that can falsely reject an allocation
+or cancel a query. Trace the allocation and final release to their effective limiters, including
+cross-thread ownership and tracker scope, then name the limit check or other enforcement decision
+that uses the incorrect balance. If only a profile, metric, or log is wrong and enforcement is
+unaffected, classify it as `observability` and rate it by its actual consequence.
+
+For example, [apache/doris#71336's local Bloom merger finding](https://github.com/apache/doris/pull/71336#discussion_r4781453851):
+if a diagnostic snapshot owns the last reference after a recursive CTE rebuild, the HTTP worker
+can free the directory against its own limiter while the live query remains charged. A later
+query allocation can then fail its memory limit check. The buffer is not leaked, but the
+enforcement bug is still `Major`; reaching it through diagnostics or a narrow race does not
+make it an observability issue.
+
 **Downgrading needs a written rationale.** When the main agent rates a candidate below what the
 subagent proposed, or dismisses a `functional-bug` / `functional-loss` / `data-error` /
 `resource-leak` candidate, the finding (or the "Considered and Dismissed" row) must carry a
