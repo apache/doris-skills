@@ -5,7 +5,7 @@ description: Write, rewrite, or check the title and description of an Apache Dor
 
 # Writing Apache Doris pull requests
 
-Reviewer time is the scarcest resource in the Doris community. A PR description exists so that a reviewer can decide, in about a minute, whether the change is worth reviewing, what to look at first, and how much time it will take. That minute goes to the title, Background, Problem Summary, and the size of the diff that GitHub shows beside them, so together they must say what the PR does, why the diff is as large as it is, and what changes for existing users. Reviewers often don't know the module or feature a PR touches, so every description opens with a short Background that gives them the context. AI review already concentrates on logic errors; what it almost never comments on is why the change is needed and why this approach was chosen. Only the author can supply those answers, human reviewers spend nearly half their comments asking for them, and this standard puts its weight there.
+Reviewer time is the scarcest resource in the Doris community. A PR description exists so that a reviewer, often one who doesn't know the module, understands quickly and correctly what the PR changes, and can then decide whether and how closely to review it. That happens on the first screen: the title, Background, Problem Summary, and the Change map that opens Details. After reading it, a reviewer can say what the PR changes, from a real example rather than an abstract account; what existing users see after upgrading; and why the diff is the size GitHub shows beside it. Every description opens with a short Background that gives the context in plain words, and the rest of it is reference for reading the code. AI review already concentrates on logic errors; what it almost never comments on is why the change is needed and why this approach was chosen. Only the author can supply those answers, human reviewers spend nearly half their comments asking for them, and this standard puts its weight there.
 
 The standard applies to PRs against `master` of `apache/doris`. Cherry-picks to release branches keep the original PR's description and are out of scope.
 
@@ -22,9 +22,9 @@ Publishing is visible to the whole community, so when in doubt, draft and ask.
 
 ## Reading this skill
 
-Paths are relative to this skill's directory. Read a reference file when the step you are on calls for it, and only the files that the mode, the PR type, and the change need; don't read ahead. A file read earlier in the session needn't be read again unless the context has been compacted since.
+Paths are relative to this skill's directory. Read a reference file when the step you are on calls for it, and only the files that the mode, the PR type, and the change need; don't read ahead. Read each of them from its first line to its last: the rule a step depends on can sit anywhere in its file, and reading a line range is for code and logs, not for this skill. A file read earlier in the session needn't be read again unless the context has been compacted since.
 
-A development skill such as `develop-with-evidence` reads `references/development.md` and the files it points to, not this workflow.
+A development skill such as `develop-with-evidence` reads `references/development.md` and the files it points to, not this workflow. When the change was developed that way, in this session or another, the PR step is still a separate step that starts at step 1: read `references/handoff-intake.md` even if you wrote the handoff file yourself, and judge its draft as a reviewer would, not as its author.
 
 ## Workflow
 
@@ -32,11 +32,12 @@ A development skill such as `develop-with-evidence` reads `references/developmen
    - In Create and Update modes, look for the handoff file that development left, by `references/handoff-intake.md`. When there is one, its facts are the source: don't collect them again. That file says what the PR step still does.
    - Without a handoff file, and always in Rewrite and Check modes, collect the facts by `references/facts/basics.md`. Add `references/facts/existing-tests.md` for a PR that changes code, `references/facts/bugfix-origin.md` for a Bugfix, and `references/facts/submodules.md` when the diff moves a submodule pointer.
    - In Rewrite mode, read `references/rewrite.md` before collecting; where it differs from the other files, it wins.
+   - For a PR that changes code, list what it adds or changes for users with `scripts/interface_scan.py` on the range, whatever the source of the other facts.
    - When the collection is large, such as a large diff, several release branches to check, or long review threads, `references/subagents.md` says what to hand to subagents.
 2. **Classify the PR type.** Take it from the handoff file; otherwise classify by `references/classify.md`. Then read the type's file, `references/types/<file>.md`, where `<file>` is `bugfix`, `performance`, `feature`, `enhancement`, `refactor`, `test`, `build-ci-chore`, `revert`, `release-dependency`, or `other`.
 3. **Stop and ask** if a condition in `references/stop-and-ask.md` applies.
-4. **Write the draft** by `references/write.md`, with the type's example in `references/examples/<file>.md`. For a Feature without an issue, also draft the issue by `references/issue.md`.
-5. **Run the checker** and fix what it reports, by `references/check-and-publish.md`.
+4. **Write the draft** by `references/write.md`, starting from its first section, with the type's example in `references/examples/<file>.md`. For a Feature without an issue, also draft the issue by `references/issue.md`.
+5. **Run the checker and the cold read**, and fix what they report, by `references/check-and-publish.md`. The cold read gives the draft to a reader with no context and compares what they understood with the facts.
 6. **Show the drafts, and publish only after the user confirms**, by the same file.
 
-In Check mode, do steps 1 and 2, then follow the Check mode part of `references/check-and-publish.md`.
+In Check mode, do steps 1 and 2, then follow the Check mode part of `references/check-and-publish.md`, which includes the cold read.
