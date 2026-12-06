@@ -21,17 +21,23 @@ Usage:
   check_pr.py DRAFT                     DRAFT: line 1 "Title: ...", a blank line, then the body
   check_pr.py --title T --body-file B   B may be "-" to read the body from stdin
   check_pr.py --pr N [--repo R]         fetch the title and body with gh (default repo apache/doris)
+  check_pr.py DRAFT --handoff FILE      also check the description against the development handoff
   check_pr.py --self-test               check the examples in references/examples/*.md and the
                                         fields documented in references/types/*.md
 
-Add --diff BASE..HEAD to give the size of the change, which --pr gets from GitHub, and --json
-for machine-readable output.
+Add --diff BASE..HEAD to give the change, which --pr also takes from GitHub for the size alone,
+and --json for machine-readable output.
 
-The checker verifies structure only: the title format, the declared PR type, the
-sections (Background first), the required fields of that type, the Change map of a large
-diff, the Check List lines (including the pre-submission status), the Feature issue rule,
-leftover placeholders, and length.
-It cannot tell whether an answer is true or useful.
+The checker verifies structure: the title format, the declared PR type, the sections
+(Background first), the required fields of that type, the Change map of a large diff, the
+Check List lines (including the pre-submission status), the Feature issue rule, leftover
+placeholders, and length. It also warns where the first screen is likely to leave reviewers
+guessing: a Bugfix, Feature, or Enhancement without an example in Problem Summary, a behavior
+change without a table of differences, a large diff whose Change map doesn't split the code
+into parts, build and lint runs listed as tests, and, with --diff, names that the change adds
+for users (scripts/interface_scan.py) but the description never mentions.
+It cannot tell whether an answer is true or understandable; the cold read of
+references/check-and-publish.md does that.
 
 Exit status: 0 ready for review (warnings allowed), 1 not ready, 2 usage error.
 """
@@ -59,7 +65,8 @@ SPEC = {
     },
     "Feature": {
         "tags": ("feature",),
-        "required": (("Scope", "Design", "Usage", "Default behavior", "Compatibility"),),
+        "required": (("Scope", "Design", "Usage", "Interface changes", "Default behavior",
+                      "Compatibility"),),
         "conditional": ("Persistence and failure handling", "Security and privileges",
                         "Deployment modes", "Follow-up plan"),
         "issue_required": True,
@@ -106,8 +113,19 @@ SPEC = {
 }
 
 # Fields any type may add. "Behavior change" explains a "Behavior changed: Yes"; "Change map"
-# opens Details when the diff is large.
-UNIVERSAL_CONDITIONAL = ("Behavior change", "Change map")
+# opens Details when the diff is large; "Interface changes" lists the names users type, set, or
+# read that the PR adds or changes.
+UNIVERSAL_CONDITIONAL = ("Behavior change", "Change map", "Interface changes")
+# Types whose Problem Summary shows the change with an example: a statement and its results.
+EXAMPLE_TYPES = ("Bugfix", "Feature", "Enhancement")
+# Fields that may hold the table of differences existing users see, besides Problem Summary.
+DIFFERENCE_FIELDS = ("Behavior change", "Before and after", "Impact on existing users")
+# Types whose tests are builds themselves, so that a build in Testing is a real test.
+BUILD_TYPES = ("Build/CI/Chore", "Release/Dependency")
+BUILD_ONLY_RE = re.compile(r"build\.sh|checkstyle|clang-format|clang-tidy|check-format|"
+                           r"BUILD SUCCESS|\bcompil(?:es|ed|ation)\b", re.I)
+# Interface names the coverage check lists by name before summarizing the rest.
+MISSING_NAMES_SHOWN = 8
 # A diff with more changed lines (added plus deleted) than this needs a Change map.
 CHANGE_MAP_THRESHOLD = 300
 CHANGE_MAP_WORD_LIMIT = 250
@@ -174,12 +192,16 @@ STATUS_RE = re.compile(r"^(?P<status>ready|partially verified|not ready)\b(?P<re
 STATUS_NAMES = {"ready": "Ready", "partially verified": "Partially verified",
                 "not ready": "Not ready"}
 AI_RE = re.compile(
-    r"^\s*[-*]\s+(?:\*\*)?(?P<label>Tool|Generated|Human review|Prompts?)(?:\*\*)?\s*:\s*(?:\*\*)?"
-    r"\s*(?P<value>.*?)\s*$", re.I)
+    r"^\s*[-*]\s+(?:\*\*)?(?P<label>Tool|Generated|Human review|Prompts?|Process)(?:\*\*)?\s*:"
+    r"\s*(?:\*\*)?\s*(?P<value>.*?)\s*$", re.I)
 AI_REQUIRED = ("Tool", "Generated", "Human review")
-# Prompts is optional: omit it when the prompts are unknown instead of writing one of these.
+# Prompts and Process are optional: omit them when they are unknown instead of writing one of these.
 NOT_STATED = {"not stated", "none", "unknown", "not available"}
 PROMPTS_WORD_LIMIT = 100
+PROCESS_WORD_LIMIT = 200
+# The handoff file's work record says how the work was done; its placeholders are <...>.
+HANDOFF_SECTION_RE = re.compile(r"^##\s+(?P<name>.+?)\s*$")
+HANDOFF_STAGE_RE = re.compile(r"^Stage:\s*(?P<stage>.*?)\s*$", re.M)
 
 ISSUE_REF = re.compile(r"#\d+|/issues/\d+")
 PR_REF = re.compile(r"#\d+|/pull/\d+")
@@ -201,6 +223,7 @@ class Report:
         self.type = None
         self.status = None
         self.errors, self.todos, self.warnings = [], [], []
+        self.has_process = False
 
     def error(self, where, msg):
         self.errors.append({"where": where, "message": msg})
@@ -336,6 +359,20 @@ def split_sections(body, commented=frozenset()):
 
 def text_of(lines):
     return "\n".join(text for text, _ in lines).strip()
+
+
+def has_table(lines):
+    return any(not in_fence and text.lstrip().startswith("|") for text, in_fence in lines)
+
+
+def has_block(lines):
+    return any(in_fence for _, in_fence in lines)
+
+
+def has_parts(lines):
+    """A list or a table under a field's first line, as a Change map splits the code."""
+    return any(not in_fence and re.match(r"^\s*(?:\d+[.)]|[-*]|\|)\s*\S", text)
+               for text, in_fence in lines[1:])
 
 
 def check_title(rep, title, pr_type):
@@ -531,6 +568,12 @@ def check_body(rep, body, title_type, commented=frozenset(), changed_lines=None)
             elif word_count(summary) > 150:
                 rep.warn("Problem Summary", "%d words; aim for 120 or fewer, and move detail "
                          "into Details" % word_count(summary))
+            if (effective in EXAMPLE_TYPES and not is_empty(summary)
+                    and not has_block(summary_lines) and not has_table(summary_lines)):
+                rep.warn("Problem Summary", "no example; show the change with the smallest real "
+                         "case, a statement and what it gives before and after, copied from a "
+                         "run (references/write.md, The example); leave it out only when nothing "
+                         "can be shown")
 
     # Details fields.
     details = by_key.get("details")
@@ -588,11 +631,27 @@ def check_body(rep, body, title_type, commented=frozenset(), changed_lines=None)
             if words > CHANGE_MAP_WORD_LIMIT:
                 rep.warn("Details / Change map", "%d words; keep the split and one line per part, "
                          "and move the reasons for single edits to Notes for Reviewers" % words)
+            if not re.search(r"\+\s?\d", text_of(change_map["lines"])):
+                rep.warn("Details / Change map", "give the added and deleted lines of production "
+                         "code, tests, generated files, and docs, from scripts/diff_profile.py")
+            if (changed_lines is not None and changed_lines > CHANGE_MAP_THRESHOLD
+                    and not has_parts(change_map["lines"])):
+                rep.warn("Details / Change map", "when the production code has more than one part, "
+                         "list the parts, one numbered line or table row each, in reading order: "
+                         "what each handles, its size, and its main classes")
         elif changed_lines is not None and changed_lines > CHANGE_MAP_THRESHOLD:
             rep.warn("Details", "%d changed lines; open Details with a '- **Change map:**' field: "
                      "the lines of production code, tests, generated files, and docs "
                      "(scripts/diff_profile.py), then the code in parts by the problem each "
                      "handles" % changed_lines)
+
+    testing = by_key.get("testing")
+    if testing and effective not in BUILD_TYPES:
+        for text, in_fence in testing["lines"]:
+            if not in_fence and BUILD_ONLY_RE.search(text):
+                rep.warn("Testing", "leave out build, lint, and format runs, which CI repeats; "
+                         "list the tests that show the change works: %s" % text.strip()[:60])
+                break
 
     for key in ("testing", "notes", "release"):
         sec = by_key.get(key)
@@ -638,11 +697,13 @@ def check_body(rep, body, title_type, commented=frozenset(), changed_lines=None)
                     rep.warn(SECTION_NAMES["checklist"], "'Pre-submission status' is %s; say "
                              "what is not verified, or why it is not ready" % rep.status)
         changed = found.get(norm("Behavior changed"), "")
-        explained = any(norm(label) in seen and not is_empty(text_of(seen[norm(label)]["lines"]))
-                        for label in ("Behavior change", "Before and after"))
-        if re.match(r"^yes\b", changed.strip().lower()) and details and not explained:
-            rep.warn(SECTION_NAMES["checklist"], "Behavior changed is Yes; explain the change in "
-                     "a '- **Behavior change:**' field in Details")
+        tabled = (summary_lines is not None and has_table(summary_lines)) or any(
+            norm(label) in seen and has_table(seen[norm(label)]["lines"])
+            for label in DIFFERENCE_FIELDS)
+        if re.match(r"^yes\b", changed.strip().lower()) and not tabled:
+            rep.warn(SECTION_NAMES["checklist"], "Behavior changed is Yes; list each difference "
+                     "that existing users see in a table after the example in Problem Summary: "
+                     "the case, before, after, and how to keep the old behavior")
 
     ai = by_key.get("ai")
     if ai:
@@ -677,6 +738,16 @@ def check_body(rep, body, title_type, commented=frozenset(), changed_lines=None)
             elif word_count(prompts) > PROMPTS_WORD_LIMIT:
                 rep.warn(SECTION_NAMES["ai"] + " / Prompts", "%d words; summarize the author's "
                          "prompts in about 80 words" % word_count(prompts))
+        process = values.get("process")
+        rep.has_process = process is not None
+        if process is not None:
+            if is_empty(process) or process.rstrip(".").lower() in NOT_STATED:
+                rep.warn(SECTION_NAMES["ai"] + " / Process", "omit the line when no record of how "
+                         "the work was done is available")
+            elif word_count(process) > PROCESS_WORD_LIMIT:
+                rep.warn(SECTION_NAMES["ai"] + " / Process", "%d words; summarize what was "
+                         "investigated, weighed, checked, and not examined in about 150 words"
+                         % word_count(process))
 
     words = word_count(reviewer_prose(sections))
     limit = 900 if effective == "Feature" else 500
@@ -686,8 +757,60 @@ def check_body(rep, body, title_type, commented=frozenset(), changed_lines=None)
     return pr_type
 
 
-def check(title, body, changed_lines=None):
-    """`changed_lines`, the added plus deleted lines of the diff, enables the Change map check."""
+def check_interface(rep, body, names):
+    """Warn about names that the change adds for users but the description doesn't mention."""
+    text = body.lower()
+    missing = []
+    for name in names:
+        key = name.rstrip(".").lower()
+        if key and key not in text and name not in missing:
+            missing.append(name)
+    if missing:
+        shown = ", ".join("`%s`" % name for name in missing[:MISSING_NAMES_SHOWN])
+        more = len(missing) - MISSING_NAMES_SHOWN
+        rep.warn("Details / Interface changes", "the change adds or changes names that users "
+                 "type, set, or read, and the description doesn't mention %s%s "
+                 "(scripts/interface_scan.py); list each in Interface changes, unless it is "
+                 "internal" % (shown, " and %d more" % more if more > 0 else ""))
+
+
+def handoff_sections(text):
+    """The level-2 sections of a handoff file, by normalized name, as lists of lines."""
+    sections, current = {}, None
+    for line in text.split("\n"):
+        match = HANDOFF_SECTION_RE.match(line)
+        if match:
+            current = sections.setdefault(norm(match.group("name")), [])
+        elif current is not None:
+            current.append(line)
+    return sections
+
+
+def check_handoff(rep, handoff):
+    """Warn where the description and the development handoff file disagree."""
+    stage = HANDOFF_STAGE_RE.search(handoff)
+    if stage is None:
+        rep.warn("handoff file", "no Stage line, so it may predate the current template; check it "
+                 "for missing parts (references/handoff-intake.md)")
+    elif stage.group("stage").strip("\"' ").lower() != "delivered":
+        rep.warn("handoff file", "Stage is %s, not delivered: development didn't finish its last "
+                 "stage" % stage.group("stage"))
+    record = handoff_sections(handoff).get(norm("Work record"), [])
+    recorded = False
+    for line in record:
+        value = re.sub(r"^\s*[-*]\s+[^:]*:\s*", "", line).strip()
+        if value and not re.fullmatch(r"<[^<>]*>", value):
+            recorded = True
+            break
+    if recorded and not rep.has_process:
+        rep.warn(SECTION_NAMES["ai"], "the handoff file records how the work was done; summarize "
+                 "it in a '- Process:' line: investigated, weighed, checked, not examined")
+
+
+def check(title, body, changed_lines=None, interface_names=None, handoff=None):
+    """`changed_lines`, the added plus deleted lines of the diff, enables the Change map checks;
+    `interface_names`, from scripts/interface_scan.py, the check that the description names
+    them."""
     title = (title or "").strip()
     body = (body or "").replace("\r\n", "\n").replace("\r", "\n")
     # Guidance comments from the template are invisible on GitHub, so they are not content.
@@ -703,6 +826,10 @@ def check(title, body, changed_lines=None):
     title_type = check_title(rep, title, declared)
     scan_lines(rep, "title", [(title, False)])
     check_body(rep, body, title_type, commented, changed_lines)
+    if interface_names:
+        check_interface(rep, body, interface_names)
+    if handoff is not None:
+        check_handoff(rep, handoff)
     return rep
 
 
@@ -735,6 +862,17 @@ def diff_size(spec):
     import diff_profile
     try:
         return diff_profile.changed_lines(spec)
+    except diff_profile.GitError as exc:
+        raise ValueError(str(exc))
+
+
+def diff_interface(spec):
+    """The names a git range adds for users, from interface_scan.py beside this script."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import diff_profile
+    import interface_scan
+    try:
+        return interface_scan.names(interface_scan.scan(spec))
     except diff_profile.GitError as exc:
         raise ValueError(str(exc))
 
@@ -774,11 +912,49 @@ def self_test():
             for item in rep.errors + rep.todos + rep.warnings:
                 failures.append("%s example %d: %s: %s"
                                 % (example_name, index, item["where"], item["message"]))
+    failures.extend(self_test_handoff(root))
     for line in failures:
         print("FAIL " + line)
     print("Self-test: %d examples in %d files, %d problems"
           % (examples, len(TYPE_FILES), len(failures)))
-    return 0 if not failures else 1
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import interface_scan
+    scan_status = interface_scan.self_test()
+    return 0 if not failures and scan_status == 0 else 1
+
+
+def self_test_handoff(root):
+    """The handoff cross-check, on the bugfix example and made-up handoff files."""
+    block = re.findall(r"^````markdown\n(.*?)\n````\s*$",
+                       (root / "examples" / "bugfix.md").read_text(encoding="utf-8"), re.S | re.M)[0]
+    first, _, rest = block.partition("\n")
+    title, body = first[len("Title:"):].strip(), rest.lstrip("\n")
+    without = re.sub(r"^- Process:\n(?:  .*\n)+", "", body, flags=re.M)
+    record = ("# PR handoff: x\n\nStage: delivered\n\n## Work record\n\n"
+              "- Investigated: read the partition parsing\n"
+              "- Not examined: a spec that adds back a dropped field\n")
+    template = (record.replace("read the partition parsing", "<each source read>")
+                .replace("a spec that adds back a dropped field", "<what was left out>"))
+    cases = (
+        ("with Process and a work record", body, record, []),
+        ("without Process but with a work record", without, record, ["Process"]),
+        ("without Process and with an unfilled template", without, template, []),
+        ("with an unfinished stage", body, record.replace("delivered", "4"), ["Stage is 4"]),
+        ("without a Stage line", body, record.replace("Stage: delivered\n", ""), ["no Stage"]),
+    )
+    failures = []
+    for name, text, handoff, expected in cases:
+        if without == body:
+            failures.append("handoff self-test: the bugfix example has no Process line")
+            break
+        rep = check(title, text, handoff=handoff)
+        got = [w["message"] for w in rep.warnings + rep.errors]
+        for needle in expected:
+            if not any(needle in message for message in got):
+                failures.append("handoff self-test %s: no warning with '%s'" % (name, needle))
+        if not expected and got:
+            failures.append("handoff self-test %s: unexpected %s" % (name, got))
+    return failures
 
 
 def main(argv):
@@ -791,15 +967,18 @@ def main(argv):
     parser.add_argument("--pr", help="check an existing PR with gh")
     parser.add_argument("--repo", default="apache/doris", help="repository for --pr")
     parser.add_argument("--diff", metavar="BASE..HEAD",
-                        help="the git range of the change, for the Change map check; run from the "
-                             "repository (--pr takes the size from GitHub instead)")
+                        help="the git range of the change, for the Change map and interface "
+                             "checks; run from the repository (--pr takes only the size from "
+                             "GitHub)")
+    parser.add_argument("--handoff", metavar="FILE",
+                        help="the development handoff file, to check the description against it")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     parser.add_argument("--self-test", action="store_true", help="check the bundled examples")
     args = parser.parse_args(argv)
 
     if args.self_test:
         return self_test()
-    base, is_draft, changed = None, None, None
+    base, is_draft, changed, names, handoff = None, None, None, None, None
     try:
         if args.pr:
             title, body, base, is_draft, changed = fetch_pr(args.pr, args.repo)
@@ -816,11 +995,14 @@ def main(argv):
             return 2
         if args.diff:
             changed = diff_size(args.diff)
+            names = diff_interface(args.diff)
+        if args.handoff:
+            handoff = Path(args.handoff).read_text(encoding="utf-8")
     except (OSError, ValueError) as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 2
 
-    rep = check(title, body, changed)
+    rep = check(title, body, changed, names, handoff)
     if base and base != "master":
         rep.warn("base branch", "the PR targets %s; this standard covers PRs against master, and "
                  "cherry-picks keep the original PR's description" % base)

@@ -17,6 +17,8 @@ Status:       VERIFIED / FAILED / NOT_RUN / NOT_APPLICABLE
 Scope:        what this proves, and what it does not
 ```
 
+When a result will be shown to reviewers, such as the output of the example in the reader material, put the literal output in `Observed`, cutting only what is the same before and after, rather than a summary of it.
+
 - `VERIFIED`: the target of this entry has enough evidence that matches the current candidate. Say whether it comes from an execution, a static check, or a UI observation; one kind never stands in for another.
 - `FAILED`: it ran, but the result is not what was expected. Tell a product defect, a test problem, and an environment failure apart, and keep the evidence.
 - `NOT_RUN`: it did not run, could not be completed, or its evidence has gone stale. State why and what that affects; it never counts as a pass.

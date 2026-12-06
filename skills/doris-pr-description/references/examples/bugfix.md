@@ -57,5 +57,10 @@ Fix NULL partition values when querying Iceberg tables whose partition spec has 
 - Tool: Claude Code (Claude Opus 5.5)
 - Generated: the fix, the regression test, and this description
 - Human review: The author read the fix and ran the regression test locally.
+- Process:
+  - Investigated: reproduced the NULLs on master with a table whose spec Spark changed from `identity(dt)` to `day(ts)`; traced the parsing to `table.spec()` and found that #57210 introduced it; read how Spark picks each file's spec.
+  - Weighed: fixing it in the connector, chosen by the author, against remapping the values in the BE scanner, which the agent proposed first and which sees only the current spec.
+  - Checked: the self-review covered the Paimon and Hudi readers, `branch-4.0`, and the code-review checklist.
+  - Not examined: a spec that drops a field and later adds one with the same name.
 - Prompts: Asked the agent to find why `dt` is NULL in the reproduction from #58123, then to fix it in the connector's partition parsing rather than in the BE scanner, and to add a regression case that replaces a partition field.
 ````

@@ -21,7 +21,7 @@ Put each TODO at the end of its field. The final report lists every TODO, with t
 
 ## The drafts
 
-Also save the original title and description as `pr-<number>.orig.md`, beside the draft and in the same format, for side-by-side review. A Feature without an issue gets the TODO on `Issue Number` and no issue draft.
+Also save the original title and description as `pr-<number>.orig.md`, beside the draft and in the same format, for side-by-side review. A Feature without an issue gets the TODO on `Issue Number` and no issue draft. When the rewrite is for a comparison, do the cold read of step 5 on the original description too, with the same brief, so that the report can set the two reads side by side.
 
 ## Pre-submission status
 
@@ -37,4 +37,4 @@ You generated the description; for the code, use only explicit evidence: a trail
 - Human review: not stated
 ```
 
-Omit the Prompts line unless the original description includes the prompts.
+Omit the Prompts and Process lines unless the original description includes them.

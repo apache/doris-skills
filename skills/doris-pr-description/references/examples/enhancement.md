@@ -19,11 +19,21 @@ Problem Summary:
 
 When Stream Load filters rows, its response only points to an `ErrorURL`. Users behind a proxy or in another network often cannot open that URL, so they cannot see why rows were rejected. This PR puts the first few filtered rows, with the reason for each, into the response itself. After an upgrade every response with filtered rows has the new field, and a BE config turns it off.
 
+For example, a CSV load with `max_filter_ratio: 0.1` in which one row of ten has the date `2026-13-01` (the fields of the response that don't change are cut):
+
+| | Before | With this PR |
+|---|---|---|
+| The response | `"NumberFilteredRows": 1, "ErrorURL": "http://be1:8040/api/_load_error_log?file=..."` | The same, plus `"FirstFilteredRows": [{"row": "1,abc,2026-13-01", "reason": "column k3: invalid date value"}]` |
+
+| Case | Before | After | To keep the old behavior |
+|---|---|---|---|
+| Stream Load responses with filtered rows | `NumberFilteredRows` and `ErrorURL` | Also `FirstFilteredRows`: up to 5 rows of the loaded data, each truncated to 512 bytes | Set the BE config `stream_load_response_error_rows` to `0` |
+
 ### Details
 
-- **Before and after:** Before, the response reports `NumberFilteredRows` and an `ErrorURL`. After, it also has `FirstFilteredRows`: up to 5 entries, each with the row text (truncated to 512 bytes) and the reason, such as `{"row": "1,abc,2026-13-01", "reason": "column k3: invalid date value"}`. `ErrorURL` is unchanged.
+- **Before and after:** As in Problem Summary. `ErrorURL` is unchanged, and so is the response when no row is filtered.
 - **Configs and defaults:** New BE config `stream_load_response_error_rows`: default 5, `0` turns the field off, and it can be changed at runtime.
-- **Impact on existing users:** The response JSON gains one field. Clients that parse it leniently are unaffected; clients that reject unknown fields need the config set to `0`. Row text can contain user data, so it is truncated the same way as the `ErrorURL` content.
+- **Impact on existing users:** Clients that parse the response leniently are unaffected; clients that reject unknown fields need the config set to `0`. Row text can contain user data, so it is truncated the same way as the `ErrorURL` content.
 
 ### Testing
 
@@ -40,7 +50,7 @@ Stream Load responses now include up to 5 filtered rows and the reason each was 
 
 ### Check List (For Author)
 
-- Behavior changed: Yes (see Details)
+- Behavior changed: Yes (see Problem Summary)
 - Does this need documentation: Yes (apache/doris-website#2390)
 - Pre-submission status: Ready
 

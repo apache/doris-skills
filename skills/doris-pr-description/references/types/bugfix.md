@@ -14,7 +14,7 @@ How the affected feature works when it works: the mechanism the bug sits in, and
 
 ## Problem Summary
 
-The symptom as a user or developer sees it (the wrong result, the error text, where it crashes), who runs into it, and the fix in one sentence. Then the shortest reproduction, as the example that `references/write.md` describes: the statement, and what it gives before and after the fix.
+The symptom as a user or developer sees it (the wrong result, the error text, where it crashes), who runs into it, and the fix in one sentence. Then the shortest reproduction, as the example that `references/write.md` describes: the statement, and what it gives before and after the fix. When the fix also changes what users get beyond the bug, such as a new error for input that used to pass, the table of differences for existing users follows.
 
 ## Details
 
