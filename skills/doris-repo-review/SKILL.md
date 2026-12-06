@@ -52,7 +52,7 @@ $S/save-run-state.sh --ctx "$CTX" --verdict ... --findings b,m,mi,n  # step 11: 
 | `scripts/review-runtime-policy.sh` | The exact model and effort allowlist for a pipeline-equivalent review |
 | `scripts/post-pass-comment.sh` | Render and post the machine-readable PASS comment; refuses everything that is not a converged pass free of floored regressions, and refuses to leave any other regression undisclosed |
 | `scripts/save-run-state.sh` | Persist this run's merged ledger under the stable per-PR state directory, so the next review inherits its dismissals |
-| `references/prompts.md` | Subagent prompt templates (CI wording, carried over verbatim) |
+| `references/prompts.md` | CI-derived subagent prompt templates with local review rules |
 | `references/doc-templates.md` | Templates for both documents, anchor format, verdict rule |
 | `references/pr-comment-format.md` | The `doris-repo-review/v1` comment schema, field meanings, and how a program reads it back |
 | `references/qualified-runtime.md` | How to select or delegate to a qualified lead and coverage reviewers |
@@ -396,6 +396,10 @@ candidate into `$CTX/ledger/main-merged.md`:
   trigger", "cloud only", "one-line fix" and "no wrong result" are not discounts.
   `verify-review-docs.py` rejects a floored regression rated `Minor`/`Nit` and a non-floored one
   without a rationale, so decide it here, not at document time.
+- **Check memory accounting before treating a finding as observability.** Apply the
+  [memory-enforcement rule](references/doc-templates.md#memory-accounting-used-for-enforcement):
+  a PR-introduced or worsened tracking error that can change query or workload-group memory
+  enforcement is at least `Major`, even if it is triggered by diagnostic code.
 - **Severity challenge before a downgrade**: when you intend to rate a candidate below what its
   subagent proposed, or to dismiss a `functional-bug` / `functional-loss` / `data-error` /
   `resource-leak` candidate, first write the
