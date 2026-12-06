@@ -21,6 +21,7 @@ Usage:
   check_pr.py DRAFT                     DRAFT: line 1 "Title: ...", a blank line, then the body
   check_pr.py --title T --body-file B   B may be "-" to read the body from stdin
   check_pr.py --pr N [--repo R]         fetch the title and body with gh (default repo apache/doris)
+  check_pr.py DRAFT --handoff FILE      also check the description against the development handoff
   check_pr.py --self-test               check the examples in references/examples/*.md and the
                                         fields documented in references/types/*.md
 
@@ -191,12 +192,16 @@ STATUS_RE = re.compile(r"^(?P<status>ready|partially verified|not ready)\b(?P<re
 STATUS_NAMES = {"ready": "Ready", "partially verified": "Partially verified",
                 "not ready": "Not ready"}
 AI_RE = re.compile(
-    r"^\s*[-*]\s+(?:\*\*)?(?P<label>Tool|Generated|Human review|Prompts?)(?:\*\*)?\s*:\s*(?:\*\*)?"
-    r"\s*(?P<value>.*?)\s*$", re.I)
+    r"^\s*[-*]\s+(?:\*\*)?(?P<label>Tool|Generated|Human review|Prompts?|Process)(?:\*\*)?\s*:"
+    r"\s*(?:\*\*)?\s*(?P<value>.*?)\s*$", re.I)
 AI_REQUIRED = ("Tool", "Generated", "Human review")
-# Prompts is optional: omit it when the prompts are unknown instead of writing one of these.
+# Prompts and Process are optional: omit them when they are unknown instead of writing one of these.
 NOT_STATED = {"not stated", "none", "unknown", "not available"}
 PROMPTS_WORD_LIMIT = 100
+PROCESS_WORD_LIMIT = 200
+# The handoff file's work record says how the work was done; its placeholders are <...>.
+HANDOFF_SECTION_RE = re.compile(r"^##\s+(?P<name>.+?)\s*$")
+HANDOFF_STAGE_RE = re.compile(r"^Stage:\s*(?P<stage>.*?)\s*$", re.M)
 
 ISSUE_REF = re.compile(r"#\d+|/issues/\d+")
 PR_REF = re.compile(r"#\d+|/pull/\d+")
@@ -218,6 +223,7 @@ class Report:
         self.type = None
         self.status = None
         self.errors, self.todos, self.warnings = [], [], []
+        self.has_process = False
 
     def error(self, where, msg):
         self.errors.append({"where": where, "message": msg})
@@ -732,6 +738,16 @@ def check_body(rep, body, title_type, commented=frozenset(), changed_lines=None)
             elif word_count(prompts) > PROMPTS_WORD_LIMIT:
                 rep.warn(SECTION_NAMES["ai"] + " / Prompts", "%d words; summarize the author's "
                          "prompts in about 80 words" % word_count(prompts))
+        process = values.get("process")
+        rep.has_process = process is not None
+        if process is not None:
+            if is_empty(process) or process.rstrip(".").lower() in NOT_STATED:
+                rep.warn(SECTION_NAMES["ai"] + " / Process", "omit the line when no record of how "
+                         "the work was done is available")
+            elif word_count(process) > PROCESS_WORD_LIMIT:
+                rep.warn(SECTION_NAMES["ai"] + " / Process", "%d words; summarize what was "
+                         "investigated, weighed, checked, and not examined in about 150 words"
+                         % word_count(process))
 
     words = word_count(reviewer_prose(sections))
     limit = 900 if effective == "Feature" else 500
@@ -758,7 +774,40 @@ def check_interface(rep, body, names):
                  "internal" % (shown, " and %d more" % more if more > 0 else ""))
 
 
-def check(title, body, changed_lines=None, interface_names=None):
+def handoff_sections(text):
+    """The level-2 sections of a handoff file, by normalized name, as lists of lines."""
+    sections, current = {}, None
+    for line in text.split("\n"):
+        match = HANDOFF_SECTION_RE.match(line)
+        if match:
+            current = sections.setdefault(norm(match.group("name")), [])
+        elif current is not None:
+            current.append(line)
+    return sections
+
+
+def check_handoff(rep, handoff):
+    """Warn where the description and the development handoff file disagree."""
+    stage = HANDOFF_STAGE_RE.search(handoff)
+    if stage is None:
+        rep.warn("handoff file", "no Stage line, so it may predate the current template; check it "
+                 "for missing parts (references/handoff-intake.md)")
+    elif stage.group("stage").strip("\"' ").lower() != "delivered":
+        rep.warn("handoff file", "Stage is %s, not delivered: development didn't finish its last "
+                 "stage" % stage.group("stage"))
+    record = handoff_sections(handoff).get(norm("Work record"), [])
+    recorded = False
+    for line in record:
+        value = re.sub(r"^\s*[-*]\s+[^:]*:\s*", "", line).strip()
+        if value and not re.fullmatch(r"<[^<>]*>", value):
+            recorded = True
+            break
+    if recorded and not rep.has_process:
+        rep.warn(SECTION_NAMES["ai"], "the handoff file records how the work was done; summarize "
+                 "it in a '- Process:' line: investigated, weighed, checked, not examined")
+
+
+def check(title, body, changed_lines=None, interface_names=None, handoff=None):
     """`changed_lines`, the added plus deleted lines of the diff, enables the Change map checks;
     `interface_names`, from scripts/interface_scan.py, the check that the description names
     them."""
@@ -779,6 +828,8 @@ def check(title, body, changed_lines=None, interface_names=None):
     check_body(rep, body, title_type, commented, changed_lines)
     if interface_names:
         check_interface(rep, body, interface_names)
+    if handoff is not None:
+        check_handoff(rep, handoff)
     return rep
 
 
@@ -861,6 +912,7 @@ def self_test():
             for item in rep.errors + rep.todos + rep.warnings:
                 failures.append("%s example %d: %s: %s"
                                 % (example_name, index, item["where"], item["message"]))
+    failures.extend(self_test_handoff(root))
     for line in failures:
         print("FAIL " + line)
     print("Self-test: %d examples in %d files, %d problems"
@@ -869,6 +921,40 @@ def self_test():
     import interface_scan
     scan_status = interface_scan.self_test()
     return 0 if not failures and scan_status == 0 else 1
+
+
+def self_test_handoff(root):
+    """The handoff cross-check, on the bugfix example and made-up handoff files."""
+    block = re.findall(r"^````markdown\n(.*?)\n````\s*$",
+                       (root / "examples" / "bugfix.md").read_text(encoding="utf-8"), re.S | re.M)[0]
+    first, _, rest = block.partition("\n")
+    title, body = first[len("Title:"):].strip(), rest.lstrip("\n")
+    without = re.sub(r"^- Process:\n(?:  .*\n)+", "", body, flags=re.M)
+    record = ("# PR handoff: x\n\nStage: delivered\n\n## Work record\n\n"
+              "- Investigated: read the partition parsing\n"
+              "- Not examined: a spec that adds back a dropped field\n")
+    template = (record.replace("read the partition parsing", "<each source read>")
+                .replace("a spec that adds back a dropped field", "<what was left out>"))
+    cases = (
+        ("with Process and a work record", body, record, []),
+        ("without Process but with a work record", without, record, ["Process"]),
+        ("without Process and with an unfilled template", without, template, []),
+        ("with an unfinished stage", body, record.replace("delivered", "4"), ["Stage is 4"]),
+        ("without a Stage line", body, record.replace("Stage: delivered\n", ""), ["no Stage"]),
+    )
+    failures = []
+    for name, text, handoff, expected in cases:
+        if without == body:
+            failures.append("handoff self-test: the bugfix example has no Process line")
+            break
+        rep = check(title, text, handoff=handoff)
+        got = [w["message"] for w in rep.warnings + rep.errors]
+        for needle in expected:
+            if not any(needle in message for message in got):
+                failures.append("handoff self-test %s: no warning with '%s'" % (name, needle))
+        if not expected and got:
+            failures.append("handoff self-test %s: unexpected %s" % (name, got))
+    return failures
 
 
 def main(argv):
@@ -884,13 +970,15 @@ def main(argv):
                         help="the git range of the change, for the Change map and interface "
                              "checks; run from the repository (--pr takes only the size from "
                              "GitHub)")
+    parser.add_argument("--handoff", metavar="FILE",
+                        help="the development handoff file, to check the description against it")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     parser.add_argument("--self-test", action="store_true", help="check the bundled examples")
     args = parser.parse_args(argv)
 
     if args.self_test:
         return self_test()
-    base, is_draft, changed, names = None, None, None, None
+    base, is_draft, changed, names, handoff = None, None, None, None, None
     try:
         if args.pr:
             title, body, base, is_draft, changed = fetch_pr(args.pr, args.repo)
@@ -908,11 +996,13 @@ def main(argv):
         if args.diff:
             changed = diff_size(args.diff)
             names = diff_interface(args.diff)
+        if args.handoff:
+            handoff = Path(args.handoff).read_text(encoding="utf-8")
     except (OSError, ValueError) as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 2
 
-    rep = check(title, body, changed, names)
+    rep = check(title, body, changed, names, handoff)
     if base and base != "master":
         rep.warn("base branch", "the PR targets %s; this standard covers PRs against master, and "
                  "cherry-picks keep the original PR's description" % base)

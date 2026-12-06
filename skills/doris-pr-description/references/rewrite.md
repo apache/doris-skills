@@ -37,4 +37,4 @@ You generated the description; for the code, use only explicit evidence: a trail
 - Human review: not stated
 ```
 
-Omit the Prompts line unless the original description includes the prompts.
+Omit the Prompts and Process lines unless the original description includes them.

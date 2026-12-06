@@ -78,6 +78,11 @@ Support reading the row lineage columns `_row_id` and `_last_updated_sequence_nu
 - Tool: Claude Code (Claude Opus 5.5)
 - Generated: the FE planning code, the regression suite, and this description
 - Human review: The author reviewed the FE changes line by line and checked the regression suite for coverage.
+- Process:
+  - Investigated: the row lineage sections of the Iceberg v3 spec; how Spark and Trino expose the two columns; and a v3 table that Spark 4.0 had updated and deleted from, to see which rows store the values and which don't.
+  - Weighed: hidden columns against a table function (see Design), taken by the agent and reviewed by the author; reusing `show_hidden_columns` instead of a new session variable, the author's correction.
+  - Checked: the self-review covered v1 and v2 tables, deletion vectors, old BEs during a rolling upgrade, and the code-review checklist.
+  - Not examined: the scan cost of the derivation on tables with many small files.
 - Prompts:
   1. Expose `_row_id` and `_last_updated_sequence_number` of Iceberg v3 tables as hidden columns.
   2. Drop the new session variable from the first version and reuse `show_hidden_columns`.
@@ -161,4 +166,9 @@ Tables that Doris creates in Iceberg catalogs now use format version 3, and `DEL
 - Tool: Claude Code (Claude Opus 5.5)
 - Generated: the FE changes, the regression suite, and this description
 - Human review: The author reviewed all of the code and ran the regression suite locally.
+- Process:
+  - Investigated: the deletion vector format in the Iceberg v3 spec; which engines and versions read v3 tables; and where Doris sets a new table's format version today.
+  - Weighed: a catalog property against a session variable (see Design), taken by the agent and reviewed by the author; making version 3 the default rather than opt-in, taken by the author.
+  - Checked: the self-review covered `UPDATE`, old BEs during a rolling upgrade, downgrade, and the code-review checklist.
+  - Not examined: the read cost of deletion vectors against position delete files for tables with frequent small deletes.
 ````
