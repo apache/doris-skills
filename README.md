@@ -75,6 +75,18 @@ cp -r skills/* ~/.claude/skills/          # all of them
 cp -r skills/doris-debug ~/.claude/skills/   # or just one
 ```
 
+### Antigravity plugins
+
+This repository also ships two Antigravity plugins so cluster skills and contributor workflows can be installed and toggled independently:
+
+```bash
+# Cluster-side skills (doris-best-practices, doris-architecture-advisor, doris-debug, doris-profile-reader)
+agy plugin install https://github.com/apache/doris-skills/tree/main/plugins/doris
+
+# Optional: contributor-side workflows for working in an apache/doris checkout
+agy plugin install https://github.com/apache/doris-skills/tree/main/plugins/doris-contributor
+```
+
 Then describe your problem — the agent loads the matching skill on its own:
 
 | You say | What loads |
@@ -179,14 +191,19 @@ Rules:
 doris-skills/
 ├── README.md
 ├── CLI-CONTRACT.md                 # doriscli commands + JSON fields the skills depend on
-├── skills/
-│   ├── doris-best-practices/       # cluster-side: table design, sizing, query investigation
-│   ├── doris-architecture-advisor/ # cluster-side: workload → architecture
-│   ├── doris-debug/                # cluster-side: symptom router + 10 nested domain skills
-│   ├── doris-profile-reader/       # cluster-side: query profile → bottleneck
-│   ├── develop-with-evidence/      # contributor-side: develops a change with evidence, leaves a PR handoff
-│   ├── doris-pr-description/       # contributor-side: writes and checks a PR's title and description
-│   └── doris-repo-review/          # contributor-side: reviews an apache/doris PR, not a cluster
+├── plugins/
+│   ├── doris/                      # Antigravity plugin: cluster-side skills (canonical files)
+│   │   └── skills/
+│   │       ├── doris-best-practices/       # table design, sizing, query investigation
+│   │       ├── doris-architecture-advisor/ # workload → architecture
+│   │       ├── doris-debug/                # symptom router + 10 nested domain skills
+│   │       └── doris-profile-reader/       # query profile → bottleneck
+│   └── doris-contributor/          # Antigravity plugin: contributor-side workflows (canonical files)
+│       └── skills/
+│           ├── develop-with-evidence/      # develops a change with evidence, leaves a PR handoff
+│           ├── doris-pr-description/       # writes and checks a PR's title and description
+│           └── doris-repo-review/          # reviews an apache/doris PR, not a cluster
+├── skills/                         # backwards-compatible symlinks -> ../plugins/<plugin>/skills/*
 └── verify/                         # regression suite — L1 DDL, L2 CLI contract, L3 behavior
 ```
 
