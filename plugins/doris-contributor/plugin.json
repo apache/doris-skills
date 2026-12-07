@@ -1,0 +1,21 @@
+{
+  "name": "doris-contributor",
+  "displayName": "Apache Doris Contributor",
+  "version": "1.0.0",
+  "description": "Contributor workflows for the apache/doris source repository: evidence-driven development, PR description drafting and validation, and local CI-style PR code review.",
+  "logo": "assets/logo.png",
+  "author": {
+    "name": "Apache Doris",
+    "url": "https://doris.apache.org"
+  },
+  "homepage": "https://github.com/apache/doris-skills/tree/main/plugins/doris-contributor",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/apache/doris-skills.git"
+  },
+  "suggestedPrompts": [
+    "Review https://github.com/apache/doris/pull/66807 locally with doris-repo-review",
+    "Implement and verify this fix in my apache/doris checkout with develop-with-evidence",
+    "Check whether my Apache Doris PR description meets the community standard"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "doris",
+  "displayName": "Apache Doris",
+  "version": "1.0.0",
+  "description": "Official Apache Doris cluster skills covering workload architecture planning, table design and cluster sizing best practices, query profile analysis, and production diagnostics.",
+  "logo": "assets/logo.png",
+  "author": {
+    "name": "Apache Doris",
+    "url": "https://doris.apache.org"
+  },
+  "homepage": "https://github.com/apache/doris-skills/tree/main/plugins/doris",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/apache/doris-skills.git"
+  },
+  "suggestedPrompts": [
+    "Design tables and cluster sizing for a 2 TB/day clickstream workload on Apache Doris",
+    "Review this Apache Doris CREATE TABLE statement for partition, bucket, and key design",
+    "Analyze this Apache Doris query profile and identify the primary bottleneck"
+  ]
+}
