@@ -58,6 +58,12 @@ jq -e --arg head "$HEAD_SHA" \
     "$CTX/review-runtime.json" >/dev/null || fail "supported GPT-6.2 Sol runtime was not recorded"
 pass "supported GPT-6.2 runtimes are recorded"
 
+"$RECORDER" --ctx "$CTX" --model gpt-6.3-astra --effort max >/dev/null
+jq -e --arg head "$HEAD_SHA" \
+    '.model == "gpt-6.3-astra" and .effort == "max" and .commit == $head' \
+    "$CTX/review-runtime.json" >/dev/null || fail "supported GPT-6.3 Astra runtime was not recorded"
+pass "supported GPT-6.3 Astra runtime is recorded"
+
 "$RECORDER" --ctx "$CTX" --model gemini-4-carbon --effort high >/dev/null
 jq -e --arg head "$HEAD_SHA" \
     '.model == "gemini-4-carbon" and .effort == "high" and .commit == $head' \

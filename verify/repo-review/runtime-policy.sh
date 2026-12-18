@@ -18,12 +18,12 @@ fail() {
 # shellcheck source=/dev/null
 . "$POLICY"
 
-for model in claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-5[1m]' claude-fable-5-1 'claude-fable-5-1[1m]' gpt-6.2-sol gpt-6.2-astra gpt-6.1-sol gpt-6-sol gpt-6-astra gemini-4-carbon gemini-4-neon; do
+for model in claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-5[1m]' claude-fable-5-1 'claude-fable-5-1[1m]' gpt-6.3-astra gpt-6.2-sol gpt-6.2-astra gpt-6.1-sol gpt-6-sol gpt-6-astra gemini-4-carbon gemini-4-neon; do
     is_eligible_review_model "$model" || fail "eligible model rejected: $model"
 done
 pass "exact model allowlist is accepted"
 
-for model in claude-opus-4-8 'claude-opus-4-8[1m]' claude-opus-5.1 claude-fable-4 gpt-5.6 gpt-5.6-terra gpt-5.6-luna gpt-5.7-sol gpt-6.1 gpt-6.1-sol-preview 'gpt-6.1-sol[1m]' gpt-6.2 gpt-6.2-astra-preview 'gpt-6.2-sol[1m]' gpt-6 gemini-4 gemini-4-carbon-high gemini-4-neon-xhigh gemini-4-argon gemini-4-hydrogen gemini-pro-orchestrator gemini-pro-orchestrator-neon unknown; do
+for model in claude-opus-4-8 'claude-opus-4-8[1m]' claude-opus-5.1 claude-fable-4 gpt-5.6 gpt-5.6-terra gpt-5.6-luna gpt-5.7-sol gpt-6.1 gpt-6.1-sol-preview 'gpt-6.1-sol[1m]' gpt-6.2 gpt-6.2-astra-preview 'gpt-6.2-sol[1m]' gpt-6.3 gpt-6.3-astra-preview 'gpt-6.3-astra[1m]' gpt-6 gemini-4 gemini-4-carbon-high gemini-4-neon-xhigh gemini-4-argon gemini-4-hydrogen gemini-pro-orchestrator gemini-pro-orchestrator-neon unknown; do
     if is_eligible_review_model "$model"; then
         fail "unlisted model accepted: $model"
     fi
@@ -60,7 +60,7 @@ for model in claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-
 done
 pass "Claude models reject unsupported ultra effort"
 
-for model in gpt-6.2-sol gpt-6.2-astra gpt-6.1-sol gpt-6-sol gpt-6-astra; do
+for model in gpt-6.3-astra gpt-6.2-sol gpt-6.2-astra gpt-6.1-sol gpt-6-sol gpt-6-astra; do
     for effort in xhigh max ultra; do
         is_eligible_review_effort "$model" "$effort" \
             || fail "eligible Codex runtime rejected: $model ($effort)"
@@ -84,7 +84,7 @@ for effort in max ultra; do
 done
 pass "Antigravity Gemini 4 models enforce exact per-model efforts"
 
-for model in claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-5[1m]' claude-fable-5-1 'claude-fable-5-1[1m]' gpt-6.2-sol gpt-6.2-astra gpt-6.1-sol gpt-6-sol gpt-6-astra gemini-4-neon; do
+for model in claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-5[1m]' claude-fable-5-1 'claude-fable-5-1[1m]' gpt-6.3-astra gpt-6.2-sol gpt-6.2-astra gpt-6.1-sol gpt-6-sol gpt-6-astra gemini-4-neon; do
     for effort in none minimal low medium high unknown ''; do
         if is_eligible_review_effort "$model" "$effort"; then
             fail "ineligible runtime accepted: $model ($effort)"
@@ -93,6 +93,7 @@ for model in claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-
 done
 pass "lower and unknown efforts are rejected for xhigh-minimum models"
 
+"$POLICY" check gpt-6.3-astra xhigh >/dev/null
 "$POLICY" check gpt-6.2-astra xhigh >/dev/null
 "$POLICY" check gpt-6.2-sol ultra >/dev/null
 "$POLICY" check gpt-6.1-sol xhigh >/dev/null
@@ -100,6 +101,9 @@ pass "lower and unknown efforts are rejected for xhigh-minimum models"
 "$POLICY" check gemini-4-neon xhigh >/dev/null
 if "$POLICY" check gpt-6.1-sol high >/dev/null 2>&1; then
     fail "policy CLI accepted high effort for gpt-6.1-sol"
+fi
+if "$POLICY" check gpt-6.3-astra high >/dev/null 2>&1; then
+    fail "policy CLI accepted high effort for gpt-6.3-astra"
 fi
 if "$POLICY" check gpt-6.2-sol high >/dev/null 2>&1; then
     fail "policy CLI accepted high effort for gpt-6.2-sol"
