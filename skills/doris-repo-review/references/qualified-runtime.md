@@ -4,7 +4,7 @@ Establish the reviewer runtime before reading source. A pipeline-equivalent revi
 
 | Host | Models | Effort |
 |---|---|---|
-| Codex | `gpt-6-astra`, `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6-sol` | `xhigh`, `max`, or `ultra` |
+| Codex | `gpt-6-astra`, `gpt-6.3-astra`, `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6-sol` | `xhigh`, `max`, or `ultra` |
 | Claude Code | `claude-fable-5-1`, `claude-fable-5-1[1m]`, `claude-opus-5-5`, `claude-opus-5-5[1m]`, `claude-fable-5`, or `claude-fable-5[1m]` | `xhigh` or `max` |
 | Antigravity | `gemini-4-carbon`, `gemini-4-neon` | `high` (`gemini-4-carbon` only) or `xhigh` (`gemini-4-neon` only) |
 
