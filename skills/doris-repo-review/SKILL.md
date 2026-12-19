@@ -236,6 +236,16 @@ reviewed. Say which it is in "Coverage and Limits".
 
 ## 3. Required reading (in this order)
 
+### 3.0 Select reviewers for a prepared CI review
+
+When a caller on Codex, Claude Code or Antigravity supplies an aligned snapshot,
+requests sections 3–8 and expects `proposal.json`, the original session follows
+[Prepared CI reviews](references/qualified-runtime.md#prepared-ci-reviews) once
+before the lead reads source. Assigned leads and reviewers skip this step.
+For local reviews, keep the runtime established in section 0.
+
+### 3.1 Required reading by the review lead
+
 Before looking at any code, the main agent reads, in order:
 
 1. `$WORKDIR/.claude/skills/code-review/SKILL.md` - the Doris review checklist; follow it strictly
@@ -260,9 +270,9 @@ Before looking at any code, the main agent reads, in order:
 
 ---
 
-## 4. Main-agent initial risk scan (before spawning any subagent)
+## 4. Main-agent initial risk scan (before dispatching coverage reviewers)
 
-**This must be finished before any subagent is spawned.** Read the whole change, understand every
+**Finish this before assigning any full or risk-focused review.** Read the whole change, understand every
 mechanism it touches, then answer: if this PR is wrong, where is it most likely to be wrong? Which
 points look risky to you?
 
@@ -274,7 +284,7 @@ subagent has to answer, and - see below - a **premise check**.
 An empty risk scan means you have not understood the PR yet - go back and read it; do not skip
 this step.
 
-### 4.1 Every risk item carries a premise check, and you run it before spawning anything
+### 4.1 Check every risk premise before assigning coverage
 
 A risk item always rests on a premise: "this used to be X and is now Y", "nothing validates Z",
 "only one caller does W". If the premise is false the subagent spends its entire budget proving
@@ -310,8 +320,9 @@ premise is unverified so the subagent checks it first and stops early if it fail
 ## 5. Spawn the subagents
 
 Split along the coverage the code-review skill requires, and **send them all in one message so
-they run concurrently** (general-purpose subagents). Use the same qualified model and effort as
-the lead; follow the coverage-reviewer rules in `references/qualified-runtime.md`:
+they run concurrently** (general-purpose subagents). Use the coverage model and effort from
+section 3.0 for prepared CI reviews. Otherwise use the lead's qualified settings.
+Follow the coverage-reviewer rules in `references/qualified-runtime.md`.
 
 | Type | Count | Responsibility |
 |---|---|---|
@@ -622,7 +633,7 @@ Tell the user:
 
 | CI (code-review-runner.yml) | Local |
 |---|---|
-| `codex exec --goal` (gpt-6-sol, xhigh) | An explicitly selected qualified lead reviewer |
+| `codex exec --goal` (caller-selected thread) | An explicitly selected qualified lead reviewer |
 | checkout the PR head sha | `align-to-pr.sh` detaches **the current directory** to the same sha |
 | `git diff BASE...HEAD` as the authoritative diff | Same, produced by `prepare-review-context.sh` |
 | "PR changed while preparing" guard | The fetched sha must equal the API head sha, otherwise a re-run is required |
