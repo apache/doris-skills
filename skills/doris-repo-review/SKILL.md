@@ -236,13 +236,13 @@ reviewed. Say which it is in "Coverage and Limits".
 
 ## 3. Required reading (in this order)
 
-### 3.0 Select the reviewer for a prepared Codex CI review
+### 3.0 Select reviewers for a prepared CI review
 
-When the caller supplies an aligned snapshot, requests sections 3–8 and expects
-`proposal.json`, the original Codex thread coordinates the review. Before reading
-source, follow **Prepared Codex CI reviews** in `references/qualified-runtime.md` once
-per snapshot. This applies only at entry. Assigned leads and reviewers skip 3.0.
-For the usual local workflow, keep the runtime established in section 0.
+When a caller on Codex, Claude Code or Antigravity supplies an aligned snapshot,
+requests sections 3–8 and expects `proposal.json`, the original session follows
+[Prepared CI reviews](references/qualified-runtime.md#prepared-ci-reviews) once
+before the lead reads source. Assigned leads and reviewers skip this step.
+For local reviews, keep the runtime established in section 0.
 
 ### 3.1 Required reading by the review lead
 
@@ -321,7 +321,7 @@ premise is unverified so the subagent checks it first and stops early if it fail
 
 Split along the coverage the code-review skill requires, and **send them all in one message so
 they run concurrently** (general-purpose subagents). Use the coverage model and effort from
-section 3.0 for prepared Codex CI reviews. Otherwise use the lead's qualified settings.
+section 3.0 for prepared CI reviews. Otherwise use the lead's qualified settings.
 Follow the coverage-reviewer rules in `references/qualified-runtime.md`.
 
 | Type | Count | Responsibility |
