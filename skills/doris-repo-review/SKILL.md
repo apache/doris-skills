@@ -492,6 +492,26 @@ list:
 
 Only after the sweep may you write the documents.
 
+### Prepared CI review summary
+
+For section 3.0 reviews, the coordinator finalizes `proposal.json` after the lead's
+sweep. Immediately after the opening conclusion in `body`, include exactly one short
+line starting with `**Review process**`, even when there are no findings.
+Update it in place on resume. Keep inline `comments`, the proposal schema and local
+PASS receipts unchanged.
+
+Use the proposal's `rounds` and the merged ledger to say what was checked, who led
+and how many distinct coverage reviewers returned work. Count a returning reviewer
+once across rounds. Exclude the selector, lead and failed assignments.
+Mention the risk rating only if assessed.
+Name models and efforts only when verified for the role. Omit unknown details.
+Keep the routing record, prompts and internal identifiers private. Describe source
+inspection as such and flag incomplete coverage or non-convergence when applicable.
+
+Example with two distinct reviewers and verified model settings
+
+> **Review process** · GPT-6.3 Astra (xhigh) rated this change high risk and led 2 rounds. Two GPT-6.2 Sol (xhigh) reviewers traced cache refresh across FE versions during a rolling upgrade.
+
 ---
 
 ## 9. Produce the two documents

@@ -137,10 +137,12 @@ for row in rows[start + 2:]:
     prefix = hosts.pop(host)
     if len(assignments) != 4:
         sys.exit(f"Expected selector, two leads and coverage for {host}")
-    for cell in assignments:
+    for index, cell in enumerate(assignments):
         pair = re.fullmatch(r"`([^`]+)` `([^`]+)`", cell)
         if not pair or not pair[1].startswith(prefix):
             sys.exit(f"Invalid prepared review assignment for {host}: {cell}")
+        if host == "Codex" and index == 0 and pair[2] != "xhigh":
+            sys.exit("The prepared Codex risk selector must use xhigh")
         subprocess.run([policy, "check", *pair.groups()], check=True, stdout=subprocess.DEVNULL)
 if hosts:
     sys.exit(f"Missing prepared review assignments for {', '.join(hosts)}")

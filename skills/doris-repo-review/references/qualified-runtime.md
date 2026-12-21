@@ -54,7 +54,7 @@ includes full, risk-focused and severity-challenge reviews in every round.
 
 | Host | Selector | High-risk lead | Low or medium-risk lead | Coverage |
 |---|---|---|---|---|
-| Codex | `gpt-6.3-astra` `ultra` | `gpt-6.3-astra` `xhigh` | `gpt-6.2-sol` `xhigh` | `gpt-6.2-sol` `xhigh` |
+| Codex | `gpt-6.3-astra` `xhigh` | `gpt-6.3-astra` `xhigh` | `gpt-6.2-sol` `xhigh` | `gpt-6.2-sol` `xhigh` |
 | Claude Code | `claude-fable-5-1` `max` | `claude-fable-5-1` `xhigh` | `claude-opus-5-5` `xhigh` | `claude-opus-5-5` `xhigh` |
 | Antigravity | `gemini-4-carbon` `high` | `gemini-4-carbon` `high` | `gemini-4-neon` `xhigh` | `gemini-4-neon` `xhigh` |
 
@@ -115,8 +115,9 @@ For a delegated lead, the coordinator dispatches coverage reviewers as siblings.
 The lead sends assignments after the required checks. Return the completed ledger
 paths to that same lead for each wave. Preserve wave order, reviewer independence,
 individual ledger ownership, challenge rules and the three-round cap. Avoid nested
-delegation and duplicate reviews. Only the coordinator checks the final deliverable
-against the caller contract and closes any active Goal.
+delegation and duplicate reviews. The coordinator adds the public review summary
+line in step 8, checks the final deliverable against the caller contract and closes
+any active Goal.
 
 ## Codex delegation
 
