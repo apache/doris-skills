@@ -119,4 +119,34 @@ if "$POLICY" check claude-opus-5-5 ultra >/dev/null 2>&1; then
 fi
 pass "policy CLI enforces model-specific effort allowlists"
 
+# Validate the actual model/effort pairs the skill hands to each host.
+python3 - "$ROOT/skills/doris-repo-review/references/qualified-runtime.md" "$POLICY" <<'PY'
+import pathlib
+import re
+import subprocess
+import sys
+
+reference, policy = sys.argv[1:]
+rows = pathlib.Path(reference).read_text(encoding="utf-8").splitlines()
+start = next(i for i, row in enumerate(rows) if row.startswith("| Host | Selector |"))
+hosts = {"Codex": "gpt-", "Claude Code": "claude-", "Antigravity": "gemini-"}
+for row in rows[start + 2:]:
+    if not row.startswith("|"):
+        break
+    host, *assignments = [cell.strip() for cell in row.strip("|").split("|")]
+    prefix = hosts.pop(host)
+    if len(assignments) != 4:
+        sys.exit(f"Expected selector, two leads and coverage for {host}")
+    for index, cell in enumerate(assignments):
+        pair = re.fullmatch(r"`([^`]+)` `([^`]+)`", cell)
+        if not pair or not pair[1].startswith(prefix):
+            sys.exit(f"Invalid prepared review assignment for {host}: {cell}")
+        if host == "Codex" and index == 0 and pair[2] != "xhigh":
+            sys.exit("The prepared Codex risk selector must use xhigh")
+        subprocess.run([policy, "check", *pair.groups()], check=True, stdout=subprocess.DEVNULL)
+if hosts:
+    sys.exit(f"Missing prepared review assignments for {', '.join(hosts)}")
+PY
+pass "prepared review roles use qualified model and effort pairs on their own host"
+
 echo "$PASS_COUNT runtime-policy tests passed"
