@@ -18,12 +18,12 @@ fail() {
 # shellcheck source=/dev/null
 . "$POLICY"
 
-for model in claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-5[1m]' claude-fable-5-1 'claude-fable-5-1[1m]' gpt-6.3-astra gpt-6.2-sol gpt-6.2-astra gpt-6.1-sol gpt-6-sol gpt-6-astra gemini-4-carbon gemini-4-neon; do
+for model in claude-opus-5-6 'claude-opus-5-6[1m]' claude-fable-5-2 'claude-fable-5-2[1m]' claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-5[1m]' claude-fable-5-1 'claude-fable-5-1[1m]' gpt-6.3-astra gpt-6.2-sol gpt-6.2-astra gpt-6.1-sol gpt-6-sol gpt-6-astra gemini-4-carbon gemini-4-neon; do
     is_eligible_review_model "$model" || fail "eligible model rejected: $model"
 done
 pass "exact model allowlist is accepted"
 
-for model in claude-opus-4-8 'claude-opus-4-8[1m]' claude-opus-5.1 claude-fable-4 gpt-5.6 gpt-5.6-terra gpt-5.6-luna gpt-5.7-sol gpt-6.1 gpt-6.1-sol-preview 'gpt-6.1-sol[1m]' gpt-6.2 gpt-6.2-astra-preview 'gpt-6.2-sol[1m]' gpt-6.3 gpt-6.3-astra-preview 'gpt-6.3-astra[1m]' gpt-6 gemini-4 gemini-4-carbon-high gemini-4-neon-xhigh gemini-4-argon gemini-4-hydrogen gemini-pro-orchestrator gemini-pro-orchestrator-neon unknown; do
+for model in claude-opus-4-8 'claude-opus-4-8[1m]' claude-opus-5.1 claude-opus-5.6 claude-opus-5-6-preview claude-fable-4 claude-fable-5.2 claude-fable-5-2-preview claude-sonnet-5-6 claude-haiku-5-5 gpt-5.6 gpt-5.6-terra gpt-5.6-luna gpt-5.7-sol gpt-6.1 gpt-6.1-sol-preview 'gpt-6.1-sol[1m]' gpt-6.2 gpt-6.2-astra-preview 'gpt-6.2-sol[1m]' gpt-6.3 gpt-6.3-astra-preview 'gpt-6.3-astra[1m]' gpt-6 gemini-4 gemini-4-carbon-high gemini-4-neon-xhigh gemini-4-argon gemini-4-hydrogen gemini-pro-orchestrator gemini-pro-orchestrator-neon unknown; do
     if is_eligible_review_model "$model"; then
         fail "unlisted model accepted: $model"
     fi
@@ -45,7 +45,7 @@ for model in gpt-5.6-sol claude-opus-5 'claude-opus-5[1m]'; do
 done
 pass "retired models are rejected by the policy and CLI"
 
-for model in claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-5[1m]' claude-fable-5-1 'claude-fable-5-1[1m]'; do
+for model in claude-opus-5-6 'claude-opus-5-6[1m]' claude-fable-5-2 'claude-fable-5-2[1m]' claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-5[1m]' claude-fable-5-1 'claude-fable-5-1[1m]'; do
     for effort in xhigh max; do
         is_eligible_review_effort "$model" "$effort" \
             || fail "eligible Claude runtime rejected: $model ($effort)"
@@ -53,7 +53,7 @@ for model in claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-
 done
 pass "Claude models accept their supported qualified efforts"
 
-for model in claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-5[1m]' claude-fable-5-1 'claude-fable-5-1[1m]'; do
+for model in claude-opus-5-6 'claude-opus-5-6[1m]' claude-fable-5-2 'claude-fable-5-2[1m]' claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-5[1m]' claude-fable-5-1 'claude-fable-5-1[1m]'; do
     if is_eligible_review_effort "$model" ultra; then
         fail "unsupported Claude ultra effort accepted: $model"
     fi
@@ -84,7 +84,7 @@ for effort in max ultra; do
 done
 pass "Antigravity Gemini 4 models enforce exact per-model efforts"
 
-for model in claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-5[1m]' claude-fable-5-1 'claude-fable-5-1[1m]' gpt-6.3-astra gpt-6.2-sol gpt-6.2-astra gpt-6.1-sol gpt-6-sol gpt-6-astra gemini-4-neon; do
+for model in claude-opus-5-6 'claude-opus-5-6[1m]' claude-fable-5-2 'claude-fable-5-2[1m]' claude-opus-5-5 'claude-opus-5-5[1m]' claude-fable-5 'claude-fable-5[1m]' claude-fable-5-1 'claude-fable-5-1[1m]' gpt-6.3-astra gpt-6.2-sol gpt-6.2-astra gpt-6.1-sol gpt-6-sol gpt-6-astra gemini-4-neon; do
     for effort in none minimal low medium high unknown ''; do
         if is_eligible_review_effort "$model" "$effort"; then
             fail "ineligible runtime accepted: $model ($effort)"
@@ -114,9 +114,14 @@ fi
 if "$POLICY" check gemini-4-carbon xhigh >/dev/null 2>&1; then
     fail "policy CLI accepted unsupported xhigh effort for gemini-4-carbon"
 fi
-if "$POLICY" check claude-opus-5-5 ultra >/dev/null 2>&1; then
-    fail "policy CLI accepted unsupported Claude ultra effort"
-fi
+for model in claude-opus-5-6 claude-fable-5-2 claude-opus-5-5; do
+    "$POLICY" check "$model" xhigh >/dev/null
+    for effort in high ultra; do
+        if "$POLICY" check "$model" "$effort" >/dev/null 2>&1; then
+            fail "policy CLI accepted $effort effort for $model"
+        fi
+    done
+done
 pass "policy CLI enforces model-specific effort allowlists"
 
 # Validate the actual model/effort pairs the skill hands to each host.

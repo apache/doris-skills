@@ -48,6 +48,14 @@ jq -e --arg head "$HEAD_SHA" \
     "$CTX/review-runtime.json" >/dev/null || fail "supported Claude runtime was not recorded"
 pass "supported Claude effort is recorded"
 
+for model in claude-opus-5-6 claude-fable-5-2; do
+    "$RECORDER" --ctx "$CTX" --model "$model" --effort xhigh >/dev/null
+    jq -e --arg head "$HEAD_SHA" --arg model "$model" \
+        '.model == $model and .effort == "xhigh" and .commit == $head' \
+        "$CTX/review-runtime.json" >/dev/null || fail "supported Claude runtime was not recorded: $model"
+done
+pass "supported Claude Opus 5.6 and Fable 5.2 runtimes are recorded"
+
 "$RECORDER" --ctx "$CTX" --model gpt-6.2-astra --effort xhigh >/dev/null
 jq -e --arg head "$HEAD_SHA" \
     '.model == "gpt-6.2-astra" and .effort == "xhigh" and .commit == $head' \
