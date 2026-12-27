@@ -25,10 +25,10 @@ skill from its `description`, so in practice you describe the problem and the ri
 
 | Skill | What it does | Use it when |
 |---|---|---|
-| [`doris-best-practices`](skills/doris-best-practices/) | Table design, sizing, and runtime query investigation (37 rules, 7 use-case templates, 4 sizing guides) | Writing or reviewing `CREATE TABLE`, choosing a data model, partition/bucket strategy, or cluster configuration |
-| [`doris-architecture-advisor`](skills/doris-architecture-advisor/) | Workload-aware architecture design (8 decision rules, 10 worked industry examples) | Turning a business workload into a Doris design — model choice, ingestion strategy, sizing-first planning |
-| [`doris-debug`](skills/doris-debug/) | Production diagnostic suite: symptom router + 10 domain skills (query, import, compaction, node, MV, tablet, deployment, data-lake, resource-isolation, cloud), 16 case files, 45 case patterns | Something is broken — slow queries, failing imports, `-235` compaction errors, OOM or crashing nodes, an MV that will not rewrite, degraded tablets |
-| [`doris-profile-reader`](skills/doris-profile-reader/) | Query runtime profile interpretation and bottleneck triage (counter semantics, join-order / runtime-filter diagnosis, 9 reference guides) | You have a profile, query id, or profile URL and need to know what actually made the query slow |
+| [`doris-best-practices`](skills/cluster/doris-best-practices/) | Table design, sizing, and runtime query investigation (37 rules, 7 use-case templates, 4 sizing guides) | Writing or reviewing `CREATE TABLE`, choosing a data model, partition/bucket strategy, or cluster configuration |
+| [`doris-architecture-advisor`](skills/cluster/doris-architecture-advisor/) | Workload-aware architecture design (8 decision rules, 10 worked industry examples) | Turning a business workload into a Doris design — model choice, ingestion strategy, sizing-first planning |
+| [`doris-debug`](skills/cluster/doris-debug/) | Production diagnostic suite: symptom router + 10 domain skills (query, import, compaction, node, MV, tablet, deployment, data-lake, resource-isolation, cloud), 16 case files, 45 case patterns | Something is broken — slow queries, failing imports, `-235` compaction errors, OOM or crashing nodes, an MV that will not rewrite, degraded tablets |
+| [`doris-profile-reader`](skills/cluster/doris-profile-reader/) | Query runtime profile interpretation and bottleneck triage (counter semantics, join-order / runtime-filter diagnosis, 9 reference guides) | You have a profile, query id, or profile URL and need to know what actually made the query slow |
 
 ### Working on Doris itself
 
@@ -40,9 +40,9 @@ was written instead of being reconstructed from the diff. Each one also works on
 
 | Skill | What it does | Use it when |
 |---|---|---|
-| [`develop-with-evidence`](skills/develop-with-evidence/) | Six-stage development workflow (scope → implement → verify → self-review → evidence → deliver): confirms that a reported bug is real before fixing it, picks verification in proportion to the change type (11 change types, from bugfix to data migration), checks that the tests can tell right from wrong (fail on the baseline, pass on the candidate, a targeted revert when a false pass is suspected), keeps every evidence entry bound to the final code, and leaves an English handoff file: a PR description draft, the decisions and their alternatives, the reader material a reviewer needs (a before-and-after example copied from real runs, every difference existing users will see, every name users type or set), a work record of how the change was developed (what was investigated, which options were weighed and who chose, what the self-review covered, what nobody examined), the evidence, and a `Ready` / `Partially verified` / `Not ready` pre-submission status. It never publishes the PR | Implementing a feature, fixing a bug, refactoring, optimizing, or changing tests, CI, configs, or dependencies in an `apache/doris` checkout (the workflow itself is repository-agnostic) |
-| [`doris-pr-description`](skills/doris-pr-description/) | PR title and description by the Doris PR standard: Create, Update, Rewrite, and Check modes; 10 PR types, each with its required fields and a worked example; a first screen written for a reviewer who doesn't know the module, which shows the change with a real example and lists every difference existing users will see; a Change map for large diffs, an Interface changes table, an AI Disclosure whose Process line tells reviewers how the work was done and where it stopped, and an issue draft for a Feature that has none; a bundled checker (`check_pr.py`), diff profiler (`diff_profile.py`), and interface scanner (`interface_scan.py`), and a cold read in which a reader with no context checks what the description actually conveys. Takes the facts from the `develop-with-evidence` handoff file when there is one, writes the first screen anew from them, and pushes, creates, or edits on GitHub only after the user confirms the drafts | Opening or updating an `apache/doris` PR, or rewriting or checking the title and description of an existing one |
-| [`doris-repo-review`](skills/doris-repo-review/) | Contributor-side PR review of a local `apache/doris` clone, running the same flow as the CI Code Review Runner: worktree alignment, risk scan with premise checks, subagent fan-out, shared ledger, mechanical coverage report, anchored EN + ZH review documents kept per reviewed head with a per-finding category and a regression flag judged against the merge base that floors an undeclared functional / data / resource / performance change at Major, dismissals carried forward from earlier reviews of the same PR, and — on a passing review — one machine-readable PASS comment on the PR that discloses any remaining behaviour change | Reviewing an `apache/doris` pull request locally, the way the pipeline would |
+| [`develop-with-evidence`](skills/contributor/develop-with-evidence/) | Six-stage development workflow (scope → implement → verify → self-review → evidence → deliver): confirms that a reported bug is real before fixing it, picks verification in proportion to the change type (11 change types, from bugfix to data migration), checks that the tests can tell right from wrong (fail on the baseline, pass on the candidate, a targeted revert when a false pass is suspected), keeps every evidence entry bound to the final code, and leaves an English handoff file: a PR description draft, the decisions and their alternatives, the reader material a reviewer needs (a before-and-after example copied from real runs, every difference existing users will see, every name users type or set), a work record of how the change was developed (what was investigated, which options were weighed and who chose, what the self-review covered, what nobody examined), the evidence, and a `Ready` / `Partially verified` / `Not ready` pre-submission status. It never publishes the PR | Implementing a feature, fixing a bug, refactoring, optimizing, or changing tests, CI, configs, or dependencies in an `apache/doris` checkout (the workflow itself is repository-agnostic) |
+| [`doris-pr-description`](skills/contributor/doris-pr-description/) | PR title and description by the Doris PR standard: Create, Update, Rewrite, and Check modes; 10 PR types, each with its required fields and a worked example; a first screen written for a reviewer who doesn't know the module, which shows the change with a real example and lists every difference existing users will see; a Change map for large diffs, an Interface changes table, an AI Disclosure whose Process line tells reviewers how the work was done and where it stopped, and an issue draft for a Feature that has none; a bundled checker (`check_pr.py`), diff profiler (`diff_profile.py`), and interface scanner (`interface_scan.py`), and a cold read in which a reader with no context checks what the description actually conveys. Takes the facts from the `develop-with-evidence` handoff file when there is one, writes the first screen anew from them, and pushes, creates, or edits on GitHub only after the user confirms the drafts | Opening or updating an `apache/doris` PR, or rewriting or checking the title and description of an existing one |
+| [`doris-repo-review`](skills/contributor/doris-repo-review/) | Contributor-side PR review of a local `apache/doris` clone, running the same flow as the CI Code Review Runner: worktree alignment, risk scan with premise checks, subagent fan-out, shared ledger, mechanical coverage report, anchored EN + ZH review documents kept per reviewed head with a per-finding category and a regression flag judged against the merge base that floors an undeclared functional / data / resource / performance change at Major, dismissals carried forward from earlier reviews of the same PR, and — on a passing review — one machine-readable PASS comment on the PR that discloses any remaining behaviour change | Reviewing an `apache/doris` pull request locally, the way the pipeline would |
 
 These skills work in a Doris **source** checkout, not against a running cluster (only
 `develop-with-evidence` may start a local one, to reproduce a bug or run tests); the cluster-side
@@ -71,8 +71,21 @@ npx skills add apache/doris-skills
 Or copy them in manually:
 
 ```bash
-cp -r skills/* ~/.claude/skills/          # all of them
-cp -r skills/doris-debug ~/.claude/skills/   # or just one
+cp -r skills/cluster/* ~/.claude/skills/             # cluster skills
+cp -r skills/contributor/* ~/.claude/skills/         # contributor skills
+cp -r skills/cluster/doris-debug ~/.claude/skills/   # or just one
+```
+
+### Antigravity plugins
+
+Each audience group under `skills/` is a self-contained Antigravity plugin (`doris` and `doris-contributor`), so cluster skills and contributor workflows can be installed and toggled independently:
+
+```bash
+# Cluster-side skills (doris-best-practices, doris-architecture-advisor, doris-debug, doris-profile-reader)
+agy plugin install https://github.com/apache/doris-skills/tree/main/skills/cluster
+
+# Optional: contributor-side workflows for working in an apache/doris checkout
+agy plugin install https://github.com/apache/doris-skills/tree/main/skills/contributor
 ```
 
 Then describe your problem — the agent loads the matching skill on its own:
@@ -108,7 +121,7 @@ For other platforms, or to build from source, see the
 
 doriscli is optional: without it the skills fall back automatically to plain MySQL-protocol SQL
 plus the FE HTTP API (see
-[`cli-investigation.md`](skills/doris-best-practices/references/cli-investigation.md)). The exact
+[`cli-investigation.md`](skills/cluster/doris-best-practices/references/cli-investigation.md)). The exact
 commands and JSON fields the skills depend on are listed in [CLI-CONTRACT.md](CLI-CONTRACT.md) —
 keep that file and doriscli in sync.
 
@@ -141,15 +154,15 @@ checker over every worked example and confirms that each type file documents the
 checker requires:
 
 ```bash
-python3 skills/doris-pr-description/scripts/check_pr.py --self-test
+python3 skills/contributor/doris-pr-description/scripts/check_pr.py --self-test
 ```
 
 ## Contributing a skill
 
-A skill is one directory under `skills/`:
+A skill is one directory under `skills/cluster/` or `skills/contributor/`:
 
 ```
-skills/<skill-name>/
+skills/<cluster|contributor>/<skill-name>/
 ├── SKILL.md          # required — frontmatter + the workflow the agent follows
 ├── references/       # optional — depth the agent loads on demand
 ├── scripts/          # optional — deterministic work better done in code than by the model
@@ -180,13 +193,19 @@ doris-skills/
 ├── README.md
 ├── CLI-CONTRACT.md                 # doriscli commands + JSON fields the skills depend on
 ├── skills/
-│   ├── doris-best-practices/       # cluster-side: table design, sizing, query investigation
-│   ├── doris-architecture-advisor/ # cluster-side: workload → architecture
-│   ├── doris-debug/                # cluster-side: symptom router + 10 nested domain skills
-│   ├── doris-profile-reader/       # cluster-side: query profile → bottleneck
-│   ├── develop-with-evidence/      # contributor-side: develops a change with evidence, leaves a PR handoff
-│   ├── doris-pr-description/       # contributor-side: writes and checks a PR's title and description
-│   └── doris-repo-review/          # contributor-side: reviews an apache/doris PR, not a cluster
+│   ├── cluster/                    # Antigravity plugin: doris
+│   │   ├── .antigravity-plugin/
+│   │   │   └── plugin.json
+│   │   ├── doris-best-practices/       # table design, sizing, query investigation
+│   │   ├── doris-architecture-advisor/ # workload → architecture
+│   │   ├── doris-debug/                # symptom router + 10 nested domain skills
+│   │   └── doris-profile-reader/       # query profile → bottleneck
+│   └── contributor/                # Antigravity plugin: doris-contributor
+│       ├── .antigravity-plugin/
+│       │   └── plugin.json
+│       ├── develop-with-evidence/      # develops a change with evidence, leaves a PR handoff
+│       ├── doris-pr-description/       # writes and checks a PR's title and description
+│       └── doris-repo-review/          # reviews an apache/doris PR, not a cluster
 └── verify/                         # regression suite — L1 DDL, L2 CLI contract, L3 behavior
 ```
 

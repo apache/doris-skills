@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-VERIFIER="$ROOT/skills/doris-repo-review/scripts/verify-review-docs.py"
+VERIFIER="$ROOT/skills/contributor/doris-repo-review/scripts/verify-review-docs.py"
 TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/doris-review-docs.XXXXXX")"
 trap 'rm -rf "$TMP_ROOT"' EXIT
 REPO="$TMP_ROOT/repo"

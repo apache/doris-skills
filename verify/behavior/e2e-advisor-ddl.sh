@@ -22,7 +22,7 @@ cd "$(dirname "$0")"            # verify/behavior
 SCRATCH_DB="${SCRATCH_DB:-doris_skill_verify}"
 case "$SCRATCH_DB" in doris_skill_verify*) ;; *) err "refusing: SCRATCH_DB must start with doris_skill_verify"; exit 2 ;; esac
 command -v claude >/dev/null || { err "claude CLI not found"; exit 2; }
-SKILLS="$(cd ../../skills && pwd)"
+SKILLS="$(cd ../../skills/cluster && pwd)"
 mkdir -p ../reports .work
 MYSQL=(mysql -h"$DORIS_HOST" -P"$DORIS_PORT" -u"$DORIS_USER" --batch --connect-timeout=10)
 [ -n "${DORIS_PASS:-}" ] && MYSQL+=(-p"$DORIS_PASS")

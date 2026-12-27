@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-S="$ROOT/skills/doris-repo-review/scripts"
+S="$ROOT/skills/contributor/doris-repo-review/scripts"
 TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/doris-review-post.XXXXXX")"
 trap 'rm -rf "$TMP_ROOT"' EXIT
 REPO="$TMP_ROOT/repo"

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-RECORDER="$ROOT/skills/doris-repo-review/scripts/record-review-runtime.sh"
+RECORDER="$ROOT/skills/contributor/doris-repo-review/scripts/record-review-runtime.sh"
 TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/doris-review-runtime.XXXXXX")"
 trap 'rm -rf "$TMP_ROOT"' EXIT
 HEAD_SHA="1111111111111111111111111111111111111111"
