@@ -20,7 +20,7 @@ set -uo pipefail
 export LC_ALL="${LC_ALL_OVERRIDE:-en_US.UTF-8}" LANG="${LC_ALL_OVERRIDE:-en_US.UTF-8}"
 cd "$(dirname "$0")"            # verify/behavior
 . ../lib.sh
-SKILLS_SRC="$(cd ../../skills && pwd)"
+SKILLS_SRC="$(cd ../../skills/cluster && pwd)"
 SAMPLES="${SAMPLES:-1}"
 command -v claude >/dev/null || { err "claude CLI not found on PATH"; exit 2; }
 command -v jq     >/dev/null || { err "jq not found on PATH"; exit 2; }

@@ -12,7 +12,7 @@ degrades to `null` in the agent's reasoning instead of raising an error.
 
 doriscli is **optional**: when it is not installed the skills fall back to the
 MySQL-protocol + FE HTTP path (see
-`skills/doris-best-practices/references/cli-investigation.md` → "Native SQL + HTTP
+`skills/cluster/doris-best-practices/references/cli-investigation.md` → "Native SQL + HTTP
 path"). The commands and fields here are what the skills rely on when doriscli *is*
 present.
 

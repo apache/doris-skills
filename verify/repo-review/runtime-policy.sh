@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-POLICY="$ROOT/skills/doris-repo-review/scripts/review-runtime-policy.sh"
+POLICY="$ROOT/skills/contributor/doris-repo-review/scripts/review-runtime-policy.sh"
 PASS_COUNT=0
 
 pass() {
@@ -125,7 +125,7 @@ done
 pass "policy CLI enforces model-specific effort allowlists"
 
 # Validate the actual model/effort pairs the skill hands to each host.
-python3 - "$ROOT/skills/doris-repo-review/references/qualified-runtime.md" "$POLICY" <<'PY'
+python3 - "$ROOT/skills/contributor/doris-repo-review/references/qualified-runtime.md" "$POLICY" <<'PY'
 import pathlib
 import re
 import subprocess
