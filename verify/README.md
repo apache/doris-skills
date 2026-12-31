@@ -9,11 +9,13 @@ real Apache Doris cluster and against `doriscli`. Three layers:
 | **L2 — CLI contract** | Every command + JSON field in `CLI-CONTRACT.md` really exists in `doriscli` | `doriscli --format json` + `jq` | ✅ `cli/run.sh` |
 | **L3 — behavior** | Triggering, evidence-first / safety guardrails, end-to-end DDL that loops back through L1 | nested `claude -p` | ✅ `behavior/` (`run.sh` + `e2e-advisor-ddl.sh` + `triggering.sh`) |
 | **Repo review** | Runtime policy, verified review result (incl. the per-finding category, the regression flag and its category-aware Major floor), commit binding, and automatic comment behavior | shell + Python + mocked `gh` | ✅ `repo-review/run.sh` |
+| **Metadata** | Zero symlinks, Antigravity `plugin.json` manifests, `SKILL.md` frontmatter (strict YAML & 24 KB body checks warn-only), and `README.md` / `CLI-CONTRACT.md` links | Python 3 stdlib (+ optional PyYAML/`ruby`) | ✅ `check-metadata.py` |
 
-Run the repository-review contract tests without a cluster or GitHub access:
+Run the offline checks without a cluster or GitHub access:
 
 ```bash
 ./verify/repo-review/run.sh
+python3 verify/check-metadata.py
 ```
 
 The runner keeps policy, runtime attestation, document validation, and mocked comment posting in
