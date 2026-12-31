@@ -122,12 +122,18 @@ place only when a maintainer would act differently without it:
   `observability` / `test-coverage` / `wording` / `maintainability` that stayed below `Major` —
   first, named by ID and category with its `path:line` anchor and why it is acceptable; the poster
   refuses a receipt that would leave one undisclosed;
+- verified, out-of-scope defects from SKILL.md step 6, after mandatory disclosures,
+  using the `[P2] [DORIS_PREEXISTING]` bullet in step 8. These are separate follow-ups
+  in the notes. Keep the v1 YAML and verified PR finding counts unchanged.
 - a residual risk that did not reach `Minor`, with a `path:line` anchor;
 - coverage the review could not reach (no build, no cluster, no test run);
 - a backport or upgrade consideration the PR itself does not state;
 
 A non-converged review records what remained open in the local documents and posts no receipt.
 
-Not this: restating what the PR does, listing every `Minor`/`Nit` (they live in the documents;
-only the ones flagged as regressions belong here), praise, or anything that reads as an official
-Apache sign-off. `_None._` is a perfectly good notes section when no finding is a regression.
+Leave routine `Minor`/`Nit` findings in the documents. Omit praise, summaries of the diff
+and anything that reads as an official Apache sign-off. Use `_None._` for an empty section.
+
+To collect follow-ups, look for lines starting with `- [P2] [DORIS_PREEXISTING] ` in
+verified PASS notes and CI review summaries. Group by key and check the trigger and
+symbol before deduplicating. Recheck impact on each release branch independently.
