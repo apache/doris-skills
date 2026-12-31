@@ -87,9 +87,10 @@ documents must agree on the category of every finding.
 
 `yes` means the behaviour at HEAD differs from the **merge base** in a way the PR body does not
 declare as intended — the cell of the differential table that the author did not ask for. `no`
-means the defect was already there (the PR merely exposes, documents, or moves it) or the change
-is the one the PR set out to make. The evidence is `git show <MERGE_BASE>:<path>`; name it in
-the finding.
+covers unchanged behavior and explicitly intended changes. A new caller, wider trigger,
+lost fallback or worse outcome can introduce a regression even if the faulty code is old.
+An incomplete fix can still be blocking with `Regression: no`. Apply step 6 before
+classifying a separate follow-up. Cite `git show <MERGE_BASE>:<path>` in the finding.
 
 The comparison point is `MERGE_BASE` (from `meta.env`), **not** `BASE_SHA`. `BASE_SHA` is the
 tip of the target branch — the snapshot the diff was cut against and the commit the PASS receipt

@@ -131,6 +131,18 @@ grep -Fq "findings: {blocker: 0, major: 0, minor: 1, nit: 0}" "$CTX/pr-comment.m
 [ -z "${RECEIPT_OUTPUT:-}" ] || cp "$CTX/pr-comment.md" "$RECEIPT_OUTPUT"
 pass "verified dry run renders a pipeline-compatible receipt"
 
+FOLLOW_UP='- [P2] [DORIS_PREEXISTING] profile-fixed-marker | Stale profile on retry | 2222222:src/Foo.java:1 → 1111111:src/Foo.java:1 | Both reuse a marker. Retry with a unique ID.'
+printf '%s\n' "$FOLLOW_UP" > "$TMP_ROOT/follow-up.md"
+"$S/post-pass-comment.sh" --ctx "$CTX" --notes-file "$TMP_ROOT/follow-up.md" --dry-run > "$TMP_ROOT/follow-up"
+grep -Fxq -- "$FOLLOW_UP" "$CTX/pr-comment.md" || fail "missing follow-up"
+grep -Fxq "findings: {blocker: 0, major: 0, minor: 1, nit: 0}" "$CTX/pr-comment.md" \
+    || fail "follow-up changed the verified PR counts"
+pass "existing defects are searchable in notes without changing PR findings"
+
+printf '%s\n' '- a' '- b' '- c' '- d' '- e' "$FOLLOW_UP" > "$TMP_ROOT/overflow.md"
+expect_failure "follow-ups share the five-note limit" "at most 5 notes" \
+    "$S/post-pass-comment.sh" --ctx "$CTX" --notes-file "$TMP_ROOT/overflow.md" --dry-run
+
 for model in gpt-6.3-astra gpt-6.2-astra gpt-6.2-sol gpt-6.1-sol gpt-6-sol claude-opus-5-6 'claude-opus-5-6[1m]' claude-fable-5-2 'claude-fable-5-2[1m]' claude-opus-5-5 'claude-opus-5-5[1m]' gemini-4-neon; do
     "$S/record-review-runtime.sh" --ctx "$CTX" --model "$model" --effort xhigh >/dev/null
     "$S/post-pass-comment.sh" --ctx "$CTX" --dry-run > "$TMP_ROOT/dry-run"
@@ -189,10 +201,14 @@ expect_failure "a floored regression finding never posts" "verdict is REQUEST_CH
 write_docs "$HEAD_SHA" APPROVE Minor 2 converged yes observability
 expect_failure "an undisclosed non-floored regression never posts" "the receipt must disclose" \
     "$S/post-pass-comment.sh" --ctx "$CTX" --dry-run
+expect_failure "an existing defect cannot disclose a PR regression" "the receipt must disclose" \
+    "$S/post-pass-comment.sh" --ctx "$CTX" --notes-file "$TMP_ROOT/follow-up.md" --dry-run
 
 DISCLOSURE_NOTES="$TMP_ROOT/disclosure-notes.md"
 printf -- '- F-01 (observability, undeclared behaviour change) `src/Foo.java:1` — a debug line lost detail; acceptable.\n' > "$DISCLOSURE_NOTES"
+printf '%s\n' "$FOLLOW_UP" >> "$DISCLOSURE_NOTES"
 "$S/post-pass-comment.sh" --ctx "$CTX" --notes-file "$DISCLOSURE_NOTES" --dry-run > "$TMP_ROOT/disclosed"
+grep -Fxq -- "$FOLLOW_UP" "$CTX/pr-comment.md" || fail "follow-up lost after disclosure"
 grep -Fq "F-01 (observability, undeclared behaviour change)" "$CTX/pr-comment.md" \
     || fail "disclosed regression note is missing from the receipt"
 grep -Fq "findings: {blocker: 0, major: 0, minor: 1, nit: 0}" "$CTX/pr-comment.md" \

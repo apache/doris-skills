@@ -112,6 +112,7 @@ F_FLOORED_REGRESSIONS="$(jq -er '.floored_regressions | numbers' <<<"$RESULT_JSO
 # ------------------------------------------------------------------------- notes
 NOTES_BODY="_None._"
 NOTE_COUNT=0
+FOLLOW_UP_COUNT=0
 if [ -n "$NOTES_FILE" ]; then
     [ -f "$NOTES_FILE" ] || { echo "ERROR: --notes-file not found: $NOTES_FILE" >&2; exit 2; }
     if grep -q . "$NOTES_FILE"; then
@@ -122,6 +123,9 @@ if [ -n "$NOTES_FILE" ]; then
         while IFS= read -r line || [ -n "$line" ]; do
             [ -n "${line//[[:space:]]/}" ] || continue
             case "$line" in
+                "- [P2] [DORIS_PREEXISTING] "*)
+                    FOLLOW_UP_COUNT=$((FOLLOW_UP_COUNT + 1))
+                    NOTE_COUNT=$((NOTE_COUNT + 1)) ;;
                 "- "*) NOTE_COUNT=$((NOTE_COUNT + 1)) ;;
                 "  "*) [ "$NOTE_COUNT" -gt 0 ] || {
                     echo "ERROR: a note continuation must follow a '- ' bullet." >&2
@@ -136,7 +140,8 @@ if [ -n "$NOTES_FILE" ]; then
 fi
 # A regression outside the floored categories stays Minor/Nit, so the verdict is still APPROVE -
 # but the receipt must not be silent about a behaviour change the PR body never declared.
-if [ "$F_REGRESSIONS" -gt 0 ] && [ "$NOTE_COUNT" -eq 0 ]; then
+# A follow-up describes unchanged behavior and cannot disclose a PR regression.
+if [ "$F_REGRESSIONS" -gt 0 ] && [ "$NOTE_COUNT" -eq "$FOLLOW_UP_COUNT" ]; then
     echo "ERROR: $F_REGRESSIONS finding(s) are undeclared behaviour changes (Regression: yes); the receipt must disclose each of them - list them as --notes-file bullets. Nothing was posted." >&2
     exit 1
 fi
